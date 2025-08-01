@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset='utf-8' />
+  <title>Get Lat and Long</title>
+  <meta name='viewport' content='initial-scale=1,maximum-scale=1,user-scalable=no' />
+  <script src='https://api.mapbox.com/mapbox-gl-js/v2.9.2/mapbox-gl.js'></script>
+  <link href='https://api.mapbox.com/mapbox-gl-js/v2.9.2/mapbox-gl.css' rel='stylesheet' />
+  <script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-geocoder/v5.0.1-dev/mapbox-gl-geocoder.min.js"></script>
+  <link href='https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-geocoder/v5.0.1-dev/mapbox-gl-geocoder.css' rel='stylesheet' />
+  <style>
+    body { margin: 0; padding: 0; font-family: Arial, Sans;}
+    #map { position: absolute; top: 0; bottom: 0; width: 100%; }
+    .coordinates {
+      background: rgba(0, 0, 0, 0.5);
+      color: #fff;
+      position: absolute;
+      bottom: 40px;
+      left: 10px;
+      padding: 5px 10px;
+      margin: 0;
+      font-size: 11px;
+      line-height: 18px;
+      border-radius: 3px;
+     font-size: 20px;
+  width: 90%;
+  line-height: 1.5;
+      
+    }
+    
+    #copy-longitude,#copy-latitude {
+      display:none;
+    }
+    .copy-icon {
+      cursor: pointer;
+      margin-left: 5px;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0, 0, 0, 0.4);
+    }
+    .modal-content {
+      background-color: #fefefe;
+      margin: 15% auto;
+      padding: 20px;
+      border: 1px solid #888;
+      width: 30%;
+    }
+    .modal-buttons {
+      text-align: right;
+      margin-top: 10px;
+    }
+    .modal-button {
+      background-color: #4CAF50;
+      color: white;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-left: 10px;
+    }
+    .modal-button.close {
+      background-color: #f44336;
+    }
+  </style>
+</head>
+<body>
+  <div id='map'></div>
+  <div id="coordinates" class="coordinates">
+    Latitude: <span id="latitude">Search or zoom and click on a place</span><span id="copy-latitude" class="copy-icon" title="Copy Latitude">📋<small>Copy Latitude</small></span><br/>
+    Longitude: <span id="longitude">To get the values</span><span id="copy-longitude" class="copy-icon" title="Copy Longitude">📋<small>Copy Longitude </small></span></div>
+  <div id="copyModal" class="modal">
+    <div class="modal-content">
+      <span id="modalMessage"></span>
+      <div class="modal-buttons">
+        <button id="modalOkButton" class="modal-button">OK</button>
+  
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const coordinatesElement = document.getElementById('coordinates');
+    const longitudeElement = document.getElementById('longitude');
+    const latitudeElement = document.getElementById('latitude');
+    const copyLongitudeElement = document.getElementById('copy-longitude');
+    const copyLatitudeElement = document.getElementById('copy-latitude');
+    const copyModal = document.getElementById('copyModal');
+    const modalMessage = document.getElementById('modalMessage');
+    const modalOkButton = document.getElementById('modalOkButton');
+    //const modalCloseButton = document.getElementById('modalCloseButton');
+
+    mapboxgl.accessToken = 'pk.eyJ1IjoiZ29vZGp1ZHl0YXR0b29zdXBwbGllcyIsImEiOiJjbDQ1cnNwenUwMWk5M2NsMjQzejQyNWttIn0.e7TCuXhpwZaSQtyLmr9qZg';
+    var map = new mapboxgl.Map({
+      container: 'map',
+      style: 'mapbox://styles/mapbox/streets-v12',
+      center: [-96, 37.8],
+      zoom: 3
+    });
+
+    var geocoder = new MapboxGeocoder({
+      accessToken: mapboxgl.accessToken,
+      mapboxgl: mapboxgl
+    });
+
+    map.addControl(geocoder);
+    var marker = null;
+
+    map.on('click', function (e) {
+      var coords = e.lngLat;
+      console.log('Lng:', coords.lng, 'Lat:', coords.lat);
+
+      copyLongitudeElement.style.display = 'inline-block';
+      copyLatitudeElement.style.display = 'inline-block';
+      longitudeElement.textContent = coords.lng;
+      latitudeElement.textContent = coords.lat;
+
+      if (marker !== null) {
+        marker.remove();
+      }
+
+      marker = new mapboxgl.Marker()
+        .setLngLat(coords)
+        .addTo(map);
+    });
+
+    function showModal(message) {
+      modalMessage.textContent = message;
+      copyModal.style.display = 'block';
+    }
+
+    function hideModal() {
+      copyModal.style.display = 'none';
+    }
+
+    window.onclick = function (event) {
+      if (event.target == copyModal) {
+        hideModal();
+      }
+    }
+
+    modalOkButton.addEventListener('click', hideModal);
+    //modalCloseButton.addEventListener('click', hideModal);
+
+    copyLongitudeElement.addEventListener('click', () => {
+      navigator.clipboard.writeText(longitudeElement.textContent)
+        .then(() => showModal('Longitude copied to clipboard'))
+        .catch((err) => showModal(`Failed to copy longitude, copy manually`));
+    });
+
+    copyLatitudeElement.addEventListener('click', () => {
+      navigator.clipboard.writeText(latitudeElement.textContent)
+        .then(() => showModal('Latitude copied to clipboard'))
+        .catch((err) => showModal(`Failed to copy latitude, copy manually`));
+    });
+  </script>
+</body>
+</html>
